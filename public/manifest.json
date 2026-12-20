@@ -2,6 +2,8 @@
   "name": "JobPulse · Mis Vacantes",
   "short_name": "JobPulse",
   "description": "Seguimiento inteligente de vacantes y postulaciones en tiempo real",
+  "id": "/",
+  "scope": "/",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f5f7",
