@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+build
+.env
+.env.*
+!.env.example
+.vercel
+drizzle
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+.env*

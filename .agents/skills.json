@@ -1,0 +1,13 @@
+{
+  "skills": [
+    {
+      "path": ".agents/skills/deploy-jobpulse"
+    },
+    {
+      "path": ".agents/skills/onboard-candidate"
+    },
+    {
+      "path": ".agents/skills/sync-skill-contract"
+    }
+  ]
+}
