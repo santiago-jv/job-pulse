@@ -1,5 +1,5 @@
 // Network-first Service Worker for JobPulse PWA + Web Push Notifications
-const CACHE_NAME = 'jobpulse-v4';
+const CACHE_NAME = 'jobpulse-v5';
 const DEFAULT_NOTIFICATION_PATH = '/?filter=pendiente';
 
 function resolveNotificationTargetUrl(rawUrl, origin) {
@@ -22,10 +22,11 @@ self.addEventListener('install', (event) => {
       .then((cache) =>
         cache.addAll([
           '/manifest.json',
-          '/icon.svg',
-          '/icon-192.png',
-          '/icon-512.png',
-          '/icon-512-maskable.png',
+          '/icon-192.png?v=5',
+          '/icon-512.png?v=5',
+          '/icon-1024.png?v=5',
+          '/icon-512-maskable.png?v=5',
+          '/icon-1024-maskable.png?v=5',
           '/apple-touch-icon.png',
         ])
       )
