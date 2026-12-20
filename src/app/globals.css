@@ -6,7 +6,7 @@
   --surface: #ffffff;
   --surface-subtle: #fbfbfd;
   --border: #e5e5ea;
-  --ink: #1d1d1f;
+  --ink: #111113;
   --muted: #6e6e73;
   --subtle: #86868b;
   --accent: #0071e3;
@@ -23,10 +23,14 @@ body {
   padding: 0;
   background-color: var(--bg);
   color: var(--ink);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .apple-card {
@@ -36,7 +40,7 @@ body {
 }
 
 .apple-glass {
-  background-color: rgba(255, 255, 255, 0.8);
+  background-color: rgba(255, 255, 255, 0.84);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
@@ -63,14 +67,32 @@ body {
 }
 
 .apple-shimmer {
-  background: linear-gradient(90deg, #ececf0 25%, #f6f6f9 50%, #ececf0 75%);
+  background: linear-gradient(90deg, #ebebef 25%, #f7f7fa 50%, #ebebef 75%);
   background-size: 200% 100%;
-  animation: appleShimmerSweep 1.4s ease-in-out infinite;
+  animation: appleShimmerSweep 1.35s ease-in-out infinite;
+}
+
+@keyframes appleFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.apple-fade-in {
+  animation: appleFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .apple-shimmer {
     animation: none;
-    background: #ececf0;
+    background: #ebebef;
+  }
+  .apple-fade-in {
+    animation: none;
   }
 }

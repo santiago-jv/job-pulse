@@ -194,3 +194,32 @@ export function isActiveSearchAuditStatus(status?: string | null): boolean {
   const normalized = String(status || '').trim().toLowerCase();
   return ACTIVE_SEARCH_AUDIT_STATUSES.has(normalized);
 }
+
+export const VacancyDocumentType = {
+  CvPdf: 'cv_pdf',
+  CvDocx: 'cv_docx',
+  CoverLetterPdf: 'cover_letter_pdf',
+} as const;
+export type VacancyDocumentTypeValue =
+  (typeof VacancyDocumentType)[keyof typeof VacancyDocumentType];
+export const VACANCY_DOCUMENT_TYPES = [
+  VacancyDocumentType.CvPdf,
+  VacancyDocumentType.CvDocx,
+  VacancyDocumentType.CoverLetterPdf,
+] as const;
+
+export function parseVacancyDocumentType(
+  raw?: string | null
+): VacancyDocumentTypeValue | null {
+  const normalized = String(raw || '').trim().toLowerCase();
+  switch (normalized) {
+    case VacancyDocumentType.CvPdf:
+      return VacancyDocumentType.CvPdf;
+    case VacancyDocumentType.CvDocx:
+      return VacancyDocumentType.CvDocx;
+    case VacancyDocumentType.CoverLetterPdf:
+      return VacancyDocumentType.CoverLetterPdf;
+    default:
+      return null;
+  }
+}

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  Activity,
   ArrowUp,
   Bell,
   BellOff,
@@ -17,6 +16,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileText,
   HelpCircle,
   Loader2,
   LogOut,
@@ -32,11 +32,13 @@ import {
 } from 'lucide-react';
 import {
   AppliedFlag,
+  VacancyDocumentType,
   VacancyFilter,
   VacancyStatus,
   VacancyTier,
   isAdminRole,
   isPendingStatus,
+  type VacancyDocumentTypeValue,
   type VacancyFilterValue,
 } from '@/domain/enums';
 import {
@@ -45,6 +47,7 @@ import {
   isAppliedStatus,
   VACANCY_STATUSES,
 } from '@/lib/normalize';
+import { BrandLogo } from './BrandLogo';
 import { VacancyCardSkeleton } from './Skeletons';
 import { getTourStorageKey, VacancyTour } from './VacancyTour';
 
@@ -56,6 +59,18 @@ export interface DashboardUser {
   email: string;
   profileTitle: string;
   role: string;
+}
+
+export interface VacancyDocItem {
+  id: number;
+  vacancyId: number;
+  docType: VacancyDocumentTypeValue;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  tailoredHeadline: string;
+  strategySummary: string;
+  studyBeforeInterview: string;
 }
 
 export interface VacancyItem {
@@ -77,6 +92,7 @@ export interface VacancyItem {
   processStatus: string;
   autoMarkedApplied: boolean;
   clickCount: number;
+  documents?: VacancyDocItem[];
 }
 
 export interface SearchAuditEntry {
@@ -613,20 +629,18 @@ export function VacancyDashboard({
     filteredTotal > 0 ? Math.min(100, Math.round((vacancies.length / filteredTotal) * 100)) : 100;
 
   return (
-    <div className="min-h-screen bg-[#f5f5f7] pb-safe overflow-x-hidden">
+    <div className="min-h-screen bg-[#f5f5f7] pb-safe overflow-x-hidden apple-fade-in">
       {/* Apple Frosted Translucent Header */}
       <header className="sticky top-0 z-30 apple-glass border-b border-black/[0.08]">
         <div className="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[11px] sm:rounded-[12px] bg-[#f5f5f7] border border-[#e5e5ea] flex items-center justify-center shrink-0">
-              <Activity className="w-4 h-4 text-[#0071e3]" strokeWidth={1.75} />
-            </div>
+            <BrandLogo size="sm" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-semibold tracking-[-0.02em] text-[15.5px] sm:text-[17px] leading-tight text-[#1d1d1f]">
+                <span className="font-semibold tracking-[-0.02em] text-[15.5px] sm:text-[17px] leading-tight text-[#111113]">
                   JobPulse
                 </span>
-                <span className="hidden sm:inline-block text-[11px] font-medium bg-[#eff6ff] text-[#0071e3] border border-[#bfdbfe] px-2.5 py-0.5 rounded-full truncate">
+                <span className="hidden sm:inline-block text-[11px] font-medium bg-[#f5f5f7] text-[#111113] border border-[#e5e5ea] px-2.5 py-0.5 rounded-full truncate">
                   {initialUser.shortName}
                 </span>
               </div>
@@ -1157,10 +1171,75 @@ export function VacancyDashboard({
 
                       {v.feedback && !isFeedbackOpen && (
                         <div className="rounded-[14px] bg-[#fbfbfd] border border-[#e5e5ea] px-3.5 py-2.5 text-[12.5px] text-[#6e6e73] leading-relaxed break-words">
-                          <strong className="text-[#1d1d1f] font-medium">Tu nota: </strong>
+                          <strong className="text-[#111113] font-medium">Tu nota: </strong>
                           {v.feedback}
                         </div>
                       )}
+
+                      {v.documents && v.documents.length > 0 && (() => {
+                        const order: Record<VacancyDocumentTypeValue, number> = {
+                          [VacancyDocumentType.CvPdf]: 0,
+                          [VacancyDocumentType.CoverLetterPdf]: 1,
+                          [VacancyDocumentType.CvDocx]: 2,
+                        };
+                        const sortedDocs = [...v.documents].sort(
+                          (a, b) => (order[a.docType] ?? 9) - (order[b.docType] ?? 9)
+                        );
+                        const interviewTip = sortedDocs.find(
+                          (d) => d.studyBeforeInterview
+                        )?.studyBeforeInterview;
+
+                        return (
+                          <div className="rounded-[14px] bg-[#fbfbfd] border border-[#e5e5ea] p-3 space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#111113]">
+                                <FileText className="w-3.5 h-3.5" strokeWidth={1.75} />
+                                Kit ATS listo
+                              </span>
+                              <span className="text-[11px] text-[#86868b] tabular-nums">
+                                {sortedDocs.length} doc{sortedDocs.length === 1 ? '' : 's'}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {sortedDocs.map((doc) => {
+                                const isDocx = doc.docType === VacancyDocumentType.CvDocx;
+                                const href = isDocx
+                                  ? `/api/vacancies/${v.id}/documents/${doc.id}?download=1`
+                                  : `/api/vacancies/${v.id}/documents/${doc.id}`;
+                                const label =
+                                  doc.docType === VacancyDocumentType.CvPdf
+                                    ? 'CV (PDF)'
+                                    : doc.docType === VacancyDocumentType.CoverLetterPdf
+                                      ? 'Carta (PDF)'
+                                      : 'CV (Word)';
+                                return (
+                                  <a
+                                    key={doc.id}
+                                    href={href}
+                                    target={isDocx ? undefined : '_blank'}
+                                    rel={isDocx ? undefined : 'noopener noreferrer'}
+                                    download={isDocx ? doc.fileName : undefined}
+                                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white hover:bg-[#111113] hover:text-white hover:border-[#111113] border border-[#d2d2d7] text-[#111113] text-[11.5px] font-medium transition"
+                                  >
+                                    {isDocx ? (
+                                      <Download className="w-3 h-3" strokeWidth={1.75} />
+                                    ) : (
+                                      <FileText className="w-3 h-3" strokeWidth={1.75} />
+                                    )}
+                                    <span>{label}</span>
+                                  </a>
+                                );
+                              })}
+                            </div>
+                            {interviewTip && (
+                              <p className="text-[11.5px] text-[#6e6e73] leading-snug">
+                                <strong className="text-[#111113] font-medium">Tip entrevista: </strong>
+                                {interviewTip}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {/* Action Controls */}

@@ -211,9 +211,9 @@ export async function sendNewVacanciesPush(params: {
 
   const title =
     count === 1
-      ? `🔥 1 nueva vacante para ti, ${params.shortName}`
-      : `🔥 ${count} nuevas vacantes para ti, ${params.shortName}`;
-  const body = `${highlights}${extra}. Entra ahora y aplica antes que cierren.`;
+      ? `1 nueva vacante lista, ${params.shortName}`
+      : `${count} nuevas vacantes listas, ${params.shortName}`;
+  const body = `${highlights}${extra}. Entra a JobPulse para verlas junto con tus Hojas de Vida ATS.`;
 
   return sendPushToUser(
     params.userId,

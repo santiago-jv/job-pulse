@@ -1,5 +1,5 @@
-import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
-import { getDb, pushSubscriptions, users, vacancies } from '@/db';
+import { and, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { getDb, pushSubscriptions, users, vacancies, vacancyDocuments } from '@/db';
 import { DAYS_INACTIVE_ARCHIVE, getColombiaDateStr } from './normalize';
 import {
   VacancyFilter,
@@ -8,11 +8,24 @@ import {
   computeCandidateScore,
   parseVacancyFilter,
   parseVacancyTierFilter,
+  type VacancyDocumentTypeValue,
 } from '@/domain';
 
 export interface CursorPoint {
   batchDate: string;
   id: number;
+}
+
+export interface VacancyDocumentMeta {
+  id: number;
+  vacancyId: number;
+  docType: VacancyDocumentTypeValue;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  tailoredHeadline: string;
+  strategySummary: string;
+  studyBeforeInterview: string;
 }
 
 export interface VacancyListItem {
@@ -34,6 +47,7 @@ export interface VacancyListItem {
   processStatus: string;
   autoMarkedApplied: boolean;
   clickCount: number;
+  documents: VacancyDocumentMeta[];
 }
 
 export interface CandidateMetricsSummary {
@@ -248,10 +262,40 @@ export async function queryUserVacanciesPage(params: {
   ]);
 
   const hasMore = rows.length > safeLimit;
-  const items = hasMore ? rows.slice(0, safeLimit) : rows;
-  const lastItem = items[items.length - 1];
+  const rawItems = hasMore ? rows.slice(0, safeLimit) : rows;
+  const lastItem = rawItems[rawItems.length - 1];
   const nextCursor =
     hasMore && lastItem ? encodeCursor(lastItem.batchDate, lastItem.id) : null;
+
+  const docsByVacancy = new Map<number, VacancyDocumentMeta[]>();
+  if (rawItems.length > 0) {
+    const ids = rawItems.map((r) => r.id);
+    const docRows = await db
+      .select({
+        id: vacancyDocuments.id,
+        vacancyId: vacancyDocuments.vacancyId,
+        docType: vacancyDocuments.docType,
+        fileName: vacancyDocuments.fileName,
+        mimeType: vacancyDocuments.mimeType,
+        sizeBytes: vacancyDocuments.sizeBytes,
+        tailoredHeadline: vacancyDocuments.tailoredHeadline,
+        strategySummary: vacancyDocuments.strategySummary,
+        studyBeforeInterview: vacancyDocuments.studyBeforeInterview,
+      })
+      .from(vacancyDocuments)
+      .where(inArray(vacancyDocuments.vacancyId, ids));
+
+    for (const d of docRows) {
+      const list = docsByVacancy.get(d.vacancyId) ?? [];
+      list.push(d);
+      docsByVacancy.set(d.vacancyId, list);
+    }
+  }
+
+  const items: VacancyListItem[] = rawItems.map((r) => ({
+    ...r,
+    documents: docsByVacancy.get(r.id) ?? [],
+  }));
 
   return {
     items,

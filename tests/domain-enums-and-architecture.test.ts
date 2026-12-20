@@ -11,9 +11,11 @@ import {
   SearchAuditStatus,
   USER_ROLES,
   UserRole,
+  VACANCY_DOCUMENT_TYPES,
   VACANCY_FILTERS,
   VACANCY_STATUSES,
   VACANCY_TIERS,
+  VacancyDocumentType,
   VacancyFilter,
   VacancyStatus,
   VacancyTier,
@@ -23,6 +25,7 @@ import {
   isPendingStatus,
   mapReminderSlotToNotificationKind,
   parseUserRole,
+  parseVacancyDocumentType,
   parseVacancyFilter,
   parseVacancyTier,
   parseVacancyTierFilter,
@@ -108,6 +111,16 @@ describe('domain enums wire contract', () => {
     expect(isActiveSearchAuditStatus('ZERO_RESULTS')).toBe(true);
     expect(isActiveSearchAuditStatus(SearchAuditStatus.BlockedLogin)).toBe(false);
     expect(isActiveSearchAuditStatus(SearchAuditStatus.Error)).toBe(false);
+  });
+
+  it('defines vacancy document types and parser', () => {
+    expect(VACANCY_DOCUMENT_TYPES).toEqual(['cv_pdf', 'cv_docx', 'cover_letter_pdf']);
+    expect(parseVacancyDocumentType('CV_PDF')).toBe(VacancyDocumentType.CvPdf);
+    expect(parseVacancyDocumentType('cv_docx')).toBe(VacancyDocumentType.CvDocx);
+    expect(parseVacancyDocumentType('cover_letter_pdf')).toBe(
+      VacancyDocumentType.CoverLetterPdf
+    );
+    expect(parseVacancyDocumentType('unknown')).toBeNull();
   });
 });
 

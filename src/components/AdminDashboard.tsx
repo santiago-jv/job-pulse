@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  Activity,
   ArrowUp,
   Award,
   Bell,
@@ -12,6 +11,7 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
+  FileText,
   KeyRound,
   Loader2,
   LogOut,
@@ -24,8 +24,9 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { VacancyFilter } from '@/domain/enums';
+import { VacancyDocumentType, VacancyFilter } from '@/domain/enums';
 import { formatDateSpanishShort } from '@/lib/normalize';
+import { BrandLogo } from './BrandLogo';
 import { AdminVacancyRowSkeleton } from './Skeletons';
 
 interface CandidateOverview {
@@ -86,6 +87,11 @@ interface CandidateDetail {
     feedback: string;
     autoMarkedApplied: boolean;
     clickCount: number;
+    documents?: Array<{
+      id: number;
+      docType: string;
+      fileName: string;
+    }>;
   }>;
   nextCursor: string | null;
   hasMore: boolean;
@@ -367,19 +373,17 @@ export function AdminDashboard({
     filteredTotal > 0 ? Math.min(100, Math.round((loadedCount / filteredTotal) * 100)) : 100;
 
   return (
-    <div className="min-h-screen bg-[#f5f5f7] pb-14 overflow-x-hidden">
+    <div className="min-h-screen bg-[#f5f5f7] pb-14 overflow-x-hidden apple-fade-in">
       {/* Apple Frosted Translucent Header */}
       <header className="sticky top-0 z-30 apple-glass border-b border-black/[0.08]">
         <div className="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[11px] sm:rounded-[12px] bg-[#f5f5f7] border border-[#e5e5ea] flex items-center justify-center shrink-0">
-              <Activity className="w-4 h-4 text-[#0071e3]" strokeWidth={1.75} />
-            </div>
+            <BrandLogo size="sm" />
             <div className="min-w-0">
-              <h1 className="font-semibold tracking-[-0.02em] text-[15px] sm:text-[16px] text-[#1d1d1f] leading-tight truncate">
+              <h1 className="font-semibold tracking-[-0.02em] text-[15px] sm:text-[16px] text-[#111113] leading-tight truncate">
                 JobPulse<span className="hidden sm:inline"> · Mentor</span>
               </h1>
-              <p className="sm:hidden text-[11px] font-medium text-[#0071e3] leading-tight truncate">
+              <p className="sm:hidden text-[11px] font-medium text-[#6e6e73] leading-tight truncate">
                 Mentor
               </p>
               <p className="hidden sm:block text-[11.5px] text-[#86868b] truncate">
@@ -812,6 +816,31 @@ export function AdminDashboard({
                                 <div className="text-[12px] text-[#6e6e73] mt-0.5 break-words">
                                   {v.company} {v.platform ? `· ${v.platform}` : ''}
                                 </div>
+                                {v.documents && v.documents.length > 0 && (
+                                  <div className="flex flex-wrap gap-1 mt-1.5">
+                                    {v.documents.map((d) => {
+                                      const isDocx = d.docType === VacancyDocumentType.CvDocx;
+                                      const label =
+                                        d.docType === VacancyDocumentType.CvPdf
+                                          ? 'CV'
+                                          : d.docType === VacancyDocumentType.CoverLetterPdf
+                                            ? 'Carta'
+                                            : 'Word';
+                                      return (
+                                        <a
+                                          key={d.id}
+                                          href={`/api/vacancies/${v.id}/documents/${d.id}${isDocx ? '?download=1' : ''}`}
+                                          target={isDocx ? undefined : '_blank'}
+                                          rel={isDocx ? undefined : 'noopener noreferrer'}
+                                          className="inline-flex items-center gap-1 text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#f5f5f7] hover:bg-[#111113] hover:text-white border border-[#e5e5ea] text-[#111113] transition"
+                                        >
+                                          <FileText className="w-2.5 h-2.5" strokeWidth={1.75} />
+                                          {label}
+                                        </a>
+                                      );
+                                    })}
+                                  </div>
+                                )}
                                 {v.feedback && (
                                   <div className="text-[11.5px] text-[#0071e3] bg-[#eff6ff] border border-[#bfdbfe] rounded-[10px] px-2.5 py-1 mt-1.5 break-words">
                                     {v.feedback}

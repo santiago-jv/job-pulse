@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Activity, Eye, EyeOff, KeyRound, Mail } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Mail } from 'lucide-react';
+import { isAdminRole } from '@/domain/enums';
+import { BrandLogo } from '@/components/BrandLogo';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,7 +21,7 @@ export default function LoginPage() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.authenticated) {
-          router.replace(data.user?.role === 'admin' ? '/admin' : '/');
+          router.replace(isAdminRole(data.user?.role) ? '/admin' : '/');
         }
       })
       .catch(() => {});
@@ -42,7 +44,7 @@ export default function LoginPage() {
         setError(data.error || 'No se pudo iniciar sesión.');
         return;
       }
-      router.replace(data.user?.role === 'admin' ? '/admin' : '/');
+      router.replace(isAdminRole(data.user?.role) ? '/admin' : '/');
       router.refresh();
     } catch {
       setError('Error de conexión. Intenta nuevamente.');
@@ -82,8 +84,8 @@ export default function LoginPage() {
     <main className="min-h-screen bg-[#f5f5f7] flex flex-col items-center justify-center px-4 sm:px-6 py-10 overflow-x-hidden">
       <div className="w-full max-w-[420px] space-y-6">
         <div className="text-center space-y-2">
-          <div className="mx-auto w-12 h-12 rounded-[16px] bg-white border border-[#e5e5ea] shadow-xs flex items-center justify-center">
-            <Activity className="w-6 h-6 text-[#0071e3]" strokeWidth={1.75} />
+          <div className="flex justify-center">
+            <BrandLogo size="lg" />
           </div>
           <h1 className="text-[28px] font-semibold tracking-[-0.024em] text-[#1d1d1f]">
             JobPulse

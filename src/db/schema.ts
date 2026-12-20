@@ -18,6 +18,7 @@ import {
   type NotificationKindValue,
   type PasswordTokenPurposeValue,
   type UserRoleValue,
+  type VacancyDocumentTypeValue,
   type VacancyTierValue,
 } from '@/domain/enums';
 
@@ -205,9 +206,36 @@ export const notificationLogs = pgTable(
   (table) => [index('notification_logs_user_created_idx').on(table.userId, table.createdAt)]
 );
 
+export const vacancyDocuments = pgTable(
+  'vacancy_documents',
+  {
+    id: serial('id').primaryKey(),
+    vacancyId: integer('vacancy_id')
+      .notNull()
+      .references(() => vacancies.id, { onDelete: 'cascade' }),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    docType: text('doc_type').$type<VacancyDocumentTypeValue>().notNull(),
+    fileName: text('file_name').notNull(),
+    mimeType: text('mime_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull().default(0),
+    contentBase64: text('content_base64').notNull(),
+    tailoredHeadline: text('tailored_headline').notNull().default(''),
+    strategySummary: text('strategy_summary').notNull().default(''),
+    studyBeforeInterview: text('study_before_interview').notNull().default(''),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('vacancy_documents_vacancy_type_idx').on(table.vacancyId, table.docType),
+    index('vacancy_documents_user_vacancy_idx').on(table.userId, table.vacancyId),
+  ]
+);
+
 export type User = typeof users.$inferSelect;
 export type Vacancy = typeof vacancies.$inferSelect;
 export type ExploredVacancy = typeof exploredVacancies.$inferSelect;
 export type SearchRun = typeof searchRuns.$inferSelect;
 export type PushSubscription = typeof pushSubscriptions.$inferSelect;
 export type NotificationLog = typeof notificationLogs.$inferSelect;
+export type VacancyDocument = typeof vacancyDocuments.$inferSelect;
