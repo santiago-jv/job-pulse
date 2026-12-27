@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { desc, eq } from 'drizzle-orm';
 import { getDb, searchRuns, users } from '@/db';
-import { VacancyFilter } from '@/domain/enums';
+import { VacancyFilter, VacancyTierFilter } from '@/domain/enums';
 import { sanitizeUser } from '@/lib/auth';
 import { jsonWithRefreshedSession, requireAdminUser } from '@/lib/http';
 import { getCandidateMetricsSql, queryUserVacanciesPage } from '@/lib/queries';
@@ -29,6 +29,7 @@ export async function GET(
   const limit = Number(sp.get('limit')) || 25;
   const cursor = sp.get('cursor');
   const status = sp.get('status') || VacancyFilter.All;
+  const tier = sp.get('tier') || VacancyTierFilter.All;
   const q = sp.get('q') || '';
   const includeMeta = sp.get('includeMeta') !== '0';
 
@@ -38,6 +39,7 @@ export async function GET(
       limit,
       cursor,
       status,
+      tier,
       q,
     }),
     getCandidateMetricsSql(candidate),

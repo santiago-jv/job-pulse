@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { getDb, users, vacancies } from '@/db';
-import { computeVacancyPatchTransition } from '@/domain';
+import {
+  VacancyTier,
+  computeVacancyPatchTransition,
+  isAdminRole,
+} from '@/domain';
 import {
   canAccessUserResource,
   jsonWithRefreshedSession,
@@ -50,6 +54,10 @@ export async function PATCH(
 
   if (!canAccessUserResource(auth.user, existing.userId)) {
     return NextResponse.json({ error: 'Acceso denegado' }, { status: 403 });
+  }
+
+  if (!isAdminRole(auth.user.role) && existing.tier !== VacancyTier.Top) {
+    return NextResponse.json({ error: 'Vacante no encontrada' }, { status: 404 });
   }
 
   const now = new Date();

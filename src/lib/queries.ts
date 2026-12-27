@@ -3,6 +3,7 @@ import { getDb, pushSubscriptions, users, vacancies, vacancyDocuments } from '@/
 import { DAYS_INACTIVE_ARCHIVE, getColombiaDateStr } from './normalize';
 import {
   VacancyFilter,
+  VacancyTier,
   VacancyTierFilter,
   computeAdoptionRate,
   computeCandidateScore,
@@ -418,7 +419,7 @@ export async function getCandidateMetricsSql(user: {
     db
       .select(buildMetricsAggSelect(cutoffIso))
       .from(vacancies)
-      .where(eq(vacancies.userId, user.id)),
+      .where(and(eq(vacancies.userId, user.id), eq(vacancies.tier, VacancyTier.Top))),
     db
       .select({ cnt: sql<number>`count(*)::int` })
       .from(pushSubscriptions)
@@ -445,6 +446,7 @@ export async function getAllCandidatesMetricsSql(): Promise<CandidateMetricsSumm
         ...buildMetricsAggSelect(cutoffIso),
       })
       .from(vacancies)
+      .where(eq(vacancies.tier, VacancyTier.Top))
       .groupBy(vacancies.userId),
     db
       .select({

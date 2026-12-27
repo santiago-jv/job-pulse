@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { desc, eq } from 'drizzle-orm';
 import { exploredVacancies, getDb, users, vacancies } from '@/db';
-import { AppliedFlag, isPendingStatus } from '@/domain/enums';
+import { AppliedFlag, VacancyTier, isPendingStatus } from '@/domain/enums';
 import { requireSkillApiKey } from '@/lib/http';
 import { normalizeCompanyTitle, normalizeUrl } from '@/lib/normalize';
 
@@ -39,6 +39,7 @@ export async function GET(req: NextRequest) {
         platform: vacancies.platform,
         datePosted: vacancies.datePosted,
         url: vacancies.url,
+        quickPitch: vacancies.quickPitch,
         normalizedUrl: vacancies.normalizedUrl,
         normalizedCompanyTitle: vacancies.normalizedCompanyTitle,
         status: vacancies.status,
@@ -71,23 +72,29 @@ export async function GET(req: NextRequest) {
       .orderBy(desc(exploredVacancies.batchDate), desc(exploredVacancies.id)),
   ]);
 
+  const topSent = sent.filter((v) => v.tier === VacancyTier.Top);
+  const altSent = sent.filter((v) => v.tier === VacancyTier.Alternative);
+
   const sentUrls = Array.from(
-    new Set(sent.map((v) => v.normalizedUrl || normalizeUrl(v.url)).filter(Boolean))
+    new Set(topSent.map((v) => v.normalizedUrl || normalizeUrl(v.url)).filter(Boolean))
   );
 
   const sentCompanyTitles = Array.from(
     new Set(
-      sent
+      topSent
         .map((v) => v.normalizedCompanyTitle || normalizeCompanyTitle(v.company, v.title))
         .filter(Boolean)
     )
   );
 
   const exploredUrls = Array.from(
-    new Set(explored.map((e) => e.normalizedUrl || normalizeUrl(e.url)).filter(Boolean))
+    new Set([
+      ...explored.map((e) => e.normalizedUrl || normalizeUrl(e.url)),
+      ...altSent.map((v) => v.normalizedUrl || normalizeUrl(v.url)),
+    ].filter(Boolean))
   );
 
-  const sentRows = sent.map((v, idx) => ({
+  const sentRows = topSent.map((v, idx) => ({
     rowNumber: v.legacyRowNumber ?? v.id ?? idx + 2,
     id: v.id,
     date: v.batchDate,
@@ -115,18 +122,32 @@ export async function GET(req: NextRequest) {
       r.applied === AppliedFlag.Yes
   );
 
-  const exploredRows = explored.map((e, idx) => ({
-    rowNumber: e.id ?? idx + 2,
-    date: e.batchDate,
-    type: e.type,
-    company: e.company,
-    title: e.title,
-    city: e.city,
-    salary: e.salary,
-    platform: e.platform,
-    url: e.url,
-    notes: e.notes,
-  }));
+  const exploredRows = [
+    ...altSent.map((v, idx) => ({
+      rowNumber: v.legacyRowNumber ?? v.id ?? idx + 2,
+      date: v.batchDate,
+      type: 'Alternativa',
+      company: v.company,
+      title: v.title,
+      city: v.city,
+      salary: v.salary,
+      platform: v.platform,
+      url: v.url,
+      notes: v.quickPitch || '',
+    })),
+    ...explored.map((e, idx) => ({
+      rowNumber: e.id ?? idx + 2,
+      date: e.batchDate,
+      type: e.type,
+      company: e.company,
+      title: e.title,
+      city: e.city,
+      salary: e.salary,
+      platform: e.platform,
+      url: e.url,
+      notes: e.notes,
+    })),
+  ];
 
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin).replace(/\/+$/, '');
 

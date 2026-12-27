@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { desc, eq } from 'drizzle-orm';
 import { getDb, searchRuns } from '@/db';
 import { authenticateFromCookies, sanitizeUser } from '@/lib/auth';
-import { VacancyFilter, parseVacancyFilter } from '@/domain/enums';
+import { VacancyFilter, VacancyTierFilter, parseVacancyFilter } from '@/domain/enums';
 import { getCandidateMetricsSql, queryUserVacanciesPage } from '@/lib/queries';
 import { VacancyDashboard } from '@/components/VacancyDashboard';
 
@@ -26,6 +26,7 @@ export default async function HomePage({
     queryUserVacanciesPage({
       userId: auth.user.id,
       limit: 20,
+      tier: VacancyTierFilter.Top,
       status: initialFilter === VacancyFilter.All ? undefined : initialFilter,
     }),
     getCandidateMetricsSql(auth.user),
